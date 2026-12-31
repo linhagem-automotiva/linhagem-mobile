@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#111111">
+<link rel="manifest" href="manifest-funcionario.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Linhagem • Funcionário</title>
+<style>
+:root{--red:#d90f17;--ink:#162a42;--bg:#f2f2f2;--card:#fff;--line:#e3e3e3;--muted:#667085;font-family:Inter,system-ui,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg)}
+header{background:#111;color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
+header img{height:38px;border-radius:6px;background:#111}
+header .who{margin-left:auto;text-align:right;font-size:13px;line-height:1.25}
+header .who b{display:block;font-size:14px}
+header button{background:transparent;border:1px solid #666;color:#fff;border-radius:8px;padding:6px 10px;font-size:13px;margin-top:4px}
+main{max-width:640px;margin:0 auto;padding:14px 14px 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+h1,h2,h3{margin:0 0 8px}
+h2{font-size:20px}
+.note{color:var(--muted);font-size:14px;line-height:1.4}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+input,select{width:100%;font-size:17px;padding:12px;border:1px solid #c9d1dc;border-radius:10px;background:#fff;color:var(--ink)}
+input:focus,select:focus{outline:2px solid #9bb7d9;border-color:#9bb7d9}
+.btn{display:block;width:100%;border:0;border-radius:10px;background:var(--red);color:#fff;font-size:17px;font-weight:700;padding:14px;margin-top:14px}
+.btn.alt{background:#fff;color:var(--ink);border:1px solid #c9d1dc}
+.btn:disabled{opacity:.55}
+.msg{border-radius:10px;padding:10px 12px;margin-top:12px;font-size:15px;background:#fdecec;color:#8a1016}
+.msg.ok{background:#e8f6ee;color:#13602f}
+.veh{cursor:pointer}
+.veh .top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.veh .name{font-weight:800;font-size:18px}
+.veh .sub{color:var(--muted);font-size:14px;margin-top:2px}
+.pill{font-size:12px;font-weight:700;border-radius:999px;padding:4px 9px;background:#eef2f7;white-space:nowrap}
+.pill.andamento{background:#fff3d6;color:#7a5200}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{font-size:13px;border-radius:8px;padding:5px 8px;background:#f1f3f6;border:1px solid var(--line)}
+.chip.pend{background:#fff8e1;border-color:#f0d58a}
+.chip button{border:0;background:transparent;font-size:16px;font-weight:700;color:#8a1016;padding:0 0 0 6px}
+.search{margin-bottom:12px}
+.row{display:flex;gap:10px}
+.row>*{flex:1}
+.empty{text-align:center;color:var(--muted);padding:26px 8px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <img src="logo-linhagem-2.webp" alt="Linhagem Automotiva">
+  <div class="who" id="who" hidden><b id="whoName"></b><button id="btnOut" type="button">Sair</button></div>
+</header>
+<main>
+
+  <!-- Aparelho com dados antigos da oficina -->
+  <section id="vLegacy" hidden>
+    <div class="card">
+      <h2>Limpeza necessária</h2>
+      <p class="note">Este aparelho ainda guarda dados da oficina de um uso anterior do sistema. Por segurança, eles precisam ser apagados antes de usar esta página. Os dados continuam salvos na nuvem.</p>
+      <p class="note"><b>Só toque no botão abaixo se este for o celular do funcionário.</b> Se for o seu celular de administrador, não toque: chame quem cuida do sistema.</p>
+      <button class="btn" id="btnWipe" type="button">Apagar dados da oficina deste aparelho</button>
+    </div>
+  </section>
+
+  <!-- Entrar -->
+  <section id="vLogin" hidden>
+    <div class="card">
+      <h2>Acesso do funcionário</h2>
+      <p class="note">Entre com o usuário e a senha que o administrador passou para você.</p>
+      <form id="fLogin" autocomplete="on">
+        <label for="user">Usuário</label>
+        <input id="user" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+        <label for="pass">Senha</label>
+        <input id="pass" name="password" type="password" autocomplete="current-password" required>
+        <label style="display:flex;align-items:center;gap:8px;font-weight:500"><input id="show" type="checkbox" style="width:auto"> Mostrar senha</label>
+        <button class="btn" id="btnLogin">Entrar</button>
+      </form>
+      <div class="msg" id="loginMsg" hidden></div>
+    </div>
+  </section>
+
+  <!-- Lista de veículos -->
+  <section id="vList" hidden>
+    <input class="search" id="q" type="search" placeholder="Buscar veículo ou placa" autocomplete="off">
+    <div class="msg" id="listMsg" hidden></div>
+    <div id="cars"></div>
+    <button class="btn alt" id="btnRefresh" type="button">Atualizar lista</button>
+  </section>
+
+  <!-- Lançar peça -->
+  <section id="vCar" hidden>
+    <button class="btn alt" id="btnBack" type="button" style="margin:0 0 12px">← Voltar aos veículos</button>
+    <div class="card">
+      <div class="name" id="carName" style="font-weight:800;font-size:20px"></div>
+      <div class="sub note" id="carSub"></div>
+      <div class="chips" id="carParts"></div>
+    </div>
+    <div class="card">
+      <h3>Lançar peça neste veículo</h3>
+      <form id="fPart" autocomplete="off">
+        <label for="part">Peça</label>
+        <input id="part" list="partNames" placeholder="Ex.: PORTA DIANTEIRA ESQUERDA" autocapitalize="characters" required maxlength="60">
+        <datalist id="partNames"></datalist>
+        <label for="type">Serviço</label>
+        <select id="type" required></select>
+        <button class="btn" id="btnPart">Lançar peça</button>
+      </form>
+      <div class="msg" id="partMsg" hidden></div>
+      <p class="note" style="margin-top:12px">Peças em amarelo estão aguardando a conferência do administrador. Se lançou errado, toque no <b>×</b> para desfazer.</p>
+    </div>
+  </section>
+
+</main>
+
+<script>
+'use strict';
+const SUPABASE_URL='https://qxuqqphmtphfmllkzlgt.supabase.co';
+const SUPABASE_KEY='sb_publishable_Bfni1CuxjjtqJdCF0fXTPA_BNSjMuX4'; // chave publicável (segura no front-end)
+const MINE='linhagem_func_';           // única chave que esta página usa
+const PARTS=['CAPÔ','TETO','PORTA-MALAS','PARA-CHOQUE DIANTEIRO','PARA-CHOQUE TRASEIRO','PARALAMA DIANTEIRO ESQUERDO','PARALAMA DIANTEIRO DIREITO','PORTA DIANTEIRA ESQUERDA','PORTA DIANTEIRA DIREITA','PORTA TRASEIRA ESQUERDA','PORTA TRASEIRA DIREITA','LATERAL TRASEIRA ESQUERDA','LATERAL TRASEIRA DIREITA','RETROVISOR ESQUERDO','RETROVISOR DIREITO','MAÇANETA DIANTEIRA ESQUERDA','MAÇANETA DIANTEIRA DIREITA','FAROL ESQUERDO','FAROL DIREITO','LANTERNA ESQUERDA','LANTERNA DIREITA','PARA-BRISA','VIDRO TRASEIRO','RODA DIANTEIRA ESQUERDA','RODA DIANTEIRA DIREITA','RODA TRASEIRA ESQUERDA','RODA TRASEIRA DIREITA'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k){try{return localStorage.getItem(MINE+k)}catch{return null}},set(k,v){try{localStorage.setItem(MINE+k,v)}catch{}},del(k){try{localStorage.removeItem(MINE+k)}catch{}}};
+let token=store.get('token'),userName=store.get('name')||'',cars=[],tipos=[],openId=null,busy=false,timer=null;
+
+// ---------- chamada ao servidor (somente funções emp_*) ----------
+async function rpc(fn,args){
+  let r;
+  try{r=await fetch(SUPABASE_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'apikey':SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify(args||{})})}
+  catch{return{ok:false,erro:'Sem conexão com a internet. Tente de novo.'}}
+  let j=null;try{j=await r.json()}catch{}
+  if(!r.ok||!j||typeof j!=='object')return{ok:false,erro:'Não foi possível falar com o servidor ('+r.status+'). Tente de novo.'};
+  return j;
+}
+
+// ---------- telas ----------
+function view(id){for(const v of ['vLegacy','vLogin','vList','vCar'])$(v).hidden=v!==id;$('who').hidden=!(id==='vList'||id==='vCar');$('whoName').textContent=userName}
+function show(el,text,ok){el.textContent=text||'';el.hidden=!text;el.classList.toggle('ok',!!ok)}
+
+// Dados antigos deste aparelho (do modo funcionário anterior)? Precisam ser apagados.
+function hasLegacy(){try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&!k.startsWith(MINE))return true}}catch{}return false}
+function wipeLegacy(){try{const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&!k.startsWith(MINE))ks.push(k)}ks.forEach(k=>localStorage.removeItem(k));sessionStorage.clear()}catch{}}
+
+function statusPill(s){const u=String(s||'').toUpperCase();return '<span class="pill'+(u==='EM ANDAMENTO'?' andamento':'')+'">'+esc(s||'—')+'</span>'}
+function partChips(parts,withUndo){
+  if(!parts.length)return '<span class="note">Nenhuma peça lançada ainda.</span>';
+  return parts.map(p=>'<span class="chip'+(p.pendente?' pend':'')+'">'+esc(p.part)+' • '+esc(p.type)+(withUndo&&p.lid?'<button type="button" data-undo="'+esc(p.lid)+'" aria-label="Desfazer">×</button>':'')+'</span>').join('');
+}
+
+function renderList(){
+  const q=$('q').value.trim().toUpperCase().replace(/[\s-]/g,'');
+  const list=cars.filter(c=>!q||(c.vehicle+c.plate+(c.color||'')).toUpperCase().replace(/[\s-]/g,'').includes(q));
+  $('cars').innerHTML=list.map(c=>'<div class="card veh" data-id="'+esc(c.id)+'"><div class="top"><div><div class="name">'+esc(c.vehicle)+(c.year?' '+esc(c.year):'')+'</div><div class="sub">'+esc(c.plate)+(c.color?' • '+esc(c.color):'')+'</div></div>'+statusPill(c.status)+'</div><div class="chips">'+partChips(c.parts,false)+'</div></div>').join('')||'<div class="empty">Nenhum veículo em aberto.</div>';
+}
+function renderCar(){
+  const c=cars.find(x=>x.id===openId);if(!c){openId=null;view('vList');return}
+  $('carName').textContent=c.vehicle+(c.year?' '+c.year:'');
+  $('carSub').textContent=c.plate+(c.color?' • '+c.color:'')+' • '+(c.status||'');
+  $('carParts').innerHTML=partChips(c.parts,true);
+  $('type').innerHTML=tipos.map(t=>'<option>'+esc(t)+'</option>').join('');
+}
+
+async function load(quiet){
+  if(!token)return toLogin('');
+  const r=await rpc('emp_servicos_list',{p_token:token});
+  if(r.sessao===false)return toLogin(r.erro);
+  if(!r.ok){if(!quiet)show($('listMsg'),r.erro);return}
+  show($('listMsg'),'');
+  cars=r.servicos||[];tipos=r.tipos||[];
+  if(openId)renderCar();else renderList();
+}
+function toLogin(msg){token=null;store.del('token');store.del('name');clearInterval(timer);openId=null;view('vLogin');show($('loginMsg'),msg);$('pass').value=''}
+function toList(){view('vList');renderList();clearInterval(timer);timer=setInterval(()=>{if(!document.hidden&&!busy)load(true)},60000)}
+
+// ---------- eventos ----------
+$('show').addEventListener('change',e=>{$('pass').type=e.target.checked?'text':'password'});
+$('fLogin').addEventListener('submit',async ev=>{
+  ev.preventDefault();if(busy)return;busy=true;$('btnLogin').disabled=true;show($('loginMsg'),'');
+  const r=await rpc('emp_login',{p_user:$('user').value,p_pass:$('pass').value});
+  busy=false;$('btnLogin').disabled=false;
+  if(!r.ok)return show($('loginMsg'),r.erro||'Não foi possível entrar.');
+  token=r.token;userName=r.name||'';store.set('token',token);store.set('name',userName);
+  $('pass').value='';$('show').checked=false;$('pass').type='password';
+  toList();await load();
+});
+$('btnOut').addEventListener('click',async()=>{const t=token;toLogin('');if(t)rpc('emp_logout',{p_token:t})});
+$('q').addEventListener('input',renderList);
+$('btnRefresh').addEventListener('click',()=>load());
+$('cars').addEventListener('click',e=>{const d=e.target.closest('.veh');if(!d)return;openId=d.dataset.id;show($('partMsg'),'');$('part').value='';view('vCar');renderCar()});
+$('btnBack').addEventListener('click',()=>{openId=null;view('vList');renderList()});
+$('fPart').addEventListener('submit',async ev=>{
+  ev.preventDefault();if(busy||!openId)return;busy=true;$('btnPart').disabled=true;show($('partMsg'),'');
+  const part=$('part').value.trim().toLocaleUpperCase('pt-BR');
+  const r=await rpc('emp_lancar',{p_token:token,p_service:openId,p_part:part,p_type:$('type').value});
+  busy=false;$('btnPart').disabled=false;
+  if(r.sessao===false)return toLogin(r.erro);
+  if(!r.ok)return show($('partMsg'),r.erro||'Não foi possível lançar.');
+  $('part').value='';show($('partMsg'),'Peça lançada: '+part+'.',true);await load(true);$('part').focus();
+});
+$('carParts').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-undo]');if(!b||busy)return;
+  if(!confirm('Desfazer este lançamento?'))return;
+  busy=true;const r=await rpc('emp_desfazer',{p_token:token,p_id:b.dataset.undo});busy=false;
+  if(r.sessao===false)return toLogin(r.erro);
+  show($('partMsg'),r.ok?'Lançamento desfeito.':(r.erro||'Não foi possível desfazer.'),!!r.ok);await load(true);
+});
+$('btnWipe').addEventListener('click',()=>{
+  if(!confirm('Apagar os dados da oficina guardados neste aparelho? Eles continuam na nuvem.'))return;
+  wipeLegacy();start();
+});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&token&&!busy&&!$('vList').hidden)load(true)});
+
+$('partNames').innerHTML=PARTS.map(p=>'<option value="'+esc(p)+'"></option>').join('');
+function start(){
+  if(hasLegacy())return view('vLegacy');
+  if(token){toList();load()}else toLogin('');
+}
+start();
+</script>
+</body>
+</html>
